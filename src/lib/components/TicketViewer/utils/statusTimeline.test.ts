@@ -63,6 +63,19 @@ describe("getTimelineDescriptor", () => {
     });
   });
 
+  it("intentos de FE no aceptados: rechazo (rose) y sin respuesta (amber)", () => {
+    expect(getTimelineDescriptor("ELECTRONIC_REJECTED")).toMatchObject({
+      label: "Documento electrónico no aceptado",
+      tone: "rose",
+      referenceStyle: "number",
+    });
+    expect(getTimelineDescriptor("ELECTRONIC_UNRESOLVED")).toMatchObject({
+      label: "Envío a la DIAN sin respuesta",
+      tone: "amber",
+      referenceStyle: "number",
+    });
+  });
+
   it("usa un descriptor de respaldo para tipos desconocidos", () => {
     const descriptor = getTimelineDescriptor(
       "SOMETHING_ELSE" as SaleStatusEventType,

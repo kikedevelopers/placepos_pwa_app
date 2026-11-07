@@ -15,6 +15,8 @@ import {
   UserMinus,
   PencilLine,
   StickyNote,
+  FileX2,
+  CircleAlert,
 } from "@lucide/svelte";
 import type { IconComponent } from "$lib/types/icon";
 import type {
@@ -118,6 +120,19 @@ const DESCRIPTORS: Record<SaleStatusEventType, TimelineDescriptor> = {
     icon: StickyNote,
     tone: "slate",
     referenceStyle: "detail",
+  },
+  // Intentos de FE que no terminaron aceptados (todo intento queda).
+  ELECTRONIC_REJECTED: {
+    label: "Documento electrónico no aceptado",
+    icon: FileX2,
+    tone: "rose",
+    referenceStyle: "number",
+  },
+  ELECTRONIC_UNRESOLVED: {
+    label: "Envío a la DIAN sin respuesta",
+    icon: CircleAlert,
+    tone: "amber",
+    referenceStyle: "number",
   },
 };
 

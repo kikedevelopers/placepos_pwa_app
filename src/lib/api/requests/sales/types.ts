@@ -64,7 +64,9 @@ export type SaleStatusEventType =
   | "ASSIGNED"
   | "UNASSIGNED"
   | "ORDER_EDITED"
-  | "TICKET_NOTE_UPDATED";
+  | "TICKET_NOTE_UPDATED"
+  | "ELECTRONIC_REJECTED"
+  | "ELECTRONIC_UNRESOLVED";
 
 export type SaleStatusEvent = {
   eventType: SaleStatusEventType;
