@@ -45,6 +45,11 @@ export type Product = {
     //   - image_url: URL firmada temporal; es la única que se puede pintar.
     image?: string | null
     image_url?: string | null
+    /**
+     * VARIANTES (colores, tallas...) de un producto BASE, stock en unidad
+     * mínima. Solo llegan con la feature activa (opcional: version-skew).
+     */
+    variants?: Array<{ id: number; name: string; stock: number; sort_order?: number }>
 }
 
 export type ProductPricePayload = {
@@ -73,6 +78,8 @@ export type ProductPayload = {
     // el backend, mutuamente excluyente con `packaging_id`.
     parent_id?: number | null
     packaging_value?: number
+    /** VARIANTES del base (unidad mínima; sin `id` = nueva). SOLO con la feature activa. */
+    variants?: Array<{ id?: number; name: string; stock: number }>
 }
 
 export type ProductListParams = {

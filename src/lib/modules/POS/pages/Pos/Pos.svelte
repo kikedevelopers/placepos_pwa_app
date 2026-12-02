@@ -55,6 +55,8 @@
     import DailyTicketsModal from './components/DailyTicketsModal.svelte'
     import CashModal from './components/CashModal.svelte'
 
+    import { toSaleLinePayload } from '$lib/modules/POS/utils/saleLinePayload'
+
     type ConfigState = {
         product: PosProduct
         initial: ConfiguratorInitial | null
@@ -77,19 +79,7 @@
         )
         const profit = roundTo(total - cost, 2)
         return {
-            items: cart.map((c) => ({
-                item_id: c.item_id,
-                name: c.name,
-                cost: c.cost,
-                price: c.price,
-                quantity: c.quantity,
-                total: c.total,
-                profit: c.profit,
-                margin: c.margin,
-                price_mode: c.price_mode,
-                price_position: c.price_position,
-                note: c.note
-            })),
+            items: cart.map(toSaleLinePayload),
             total,
             cost,
             profit,
@@ -171,7 +161,10 @@
                 price: item.price,
                 price_mode: item.price_mode,
                 price_position: item.price_position,
-                note: item.note
+                note: item.note,
+                // VARIANTES: cambiar la variante al editar la línea la renombra.
+                name: item.name,
+                variant_id: item.variant_id ?? null
             })
         } else {
             posCart.addToCart(item)
@@ -197,7 +190,8 @@
                 quantity: item.quantity,
                 price_mode: item.price_mode,
                 price_position: item.price_position,
-                note: item.note
+                note: item.note,
+                variant_id: item.variant_id ?? null
             }
         }
     }

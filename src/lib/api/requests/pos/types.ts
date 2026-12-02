@@ -28,6 +28,21 @@ export type PosProduct = {
      * (paridad front-resiliente, ver memoria `feedback_frontend_backend_version_skew`).
      */
     description?: string | null
+    /**
+     * VARIANTES (colores, tallas...) del producto dueño del stock (una
+     * presentación hereda las del base). Solo llegan con la feature activa;
+     * ausentes en cualquier otro caso (y en backends una versión atrás).
+     */
+    variants?: PosVariant[]
+}
+
+export type PosVariant = {
+    id: number
+    name: string
+    /** Disponibilidad en la MISMA unidad que `PosProduct.stock` de este item. */
+    stock: number
+    /** Stock crudo en unidad mínima. */
+    stock_units: number
 }
 
 export type PosCustomer = {
@@ -54,6 +69,8 @@ export type SaleLinePayload = {
     price_mode: 'fixed' | 'manual'
     price_position: number | null
     note: string | null
+    /** VARIANTE de la línea. SOLO viaja si existe (el backend rechaza claves desconocidas). */
+    variant_id?: number
 }
 
 export type CreateSalePayload = {

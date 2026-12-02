@@ -7,6 +7,8 @@
         price_mode: 'fixed' | 'manual'
         price_position: number | null
         note: string | null
+        /** Variante de la línea que se reabre (null/ausente = sin variante). */
+        variant_id?: number | null
     }
 
     export type ProductConfiguratorProps = {
@@ -40,6 +42,12 @@
         roundToDecimals
     } from '$lib/modules/POS/utils/posLineMath'
     import type { NewCartItem } from '$lib/modules/POS/store/posCart.svelte'
+    import {
+        composeVariantLineName,
+        findVariant,
+        getDefaultVariant,
+        getProductVariants
+    } from '$lib/modules/POS/utils/posVariants'
 
     let { visible, product, initial, onClose, onConfirm, onShowInfo }: ProductConfiguratorProps = $props()
 
@@ -63,6 +71,8 @@
     let priceValue = $state(0)
     let qty = $state('1')
     let note = $state('')
+    // VARIANTES: la de la línea que se reabre o, si es nueva, la PRIMERA.
+    let selectedVariantId = $state<number | null>(null)
 
     let lastProductId = $state<number | null>(null)
     $effect(() => {
@@ -71,6 +81,9 @@
         const hasPricesNow = product.prices.length > 0
         isAutoCalcMode = false
         note = initial?.note ?? ''
+        selectedVariantId = initial
+            ? (initial.variant_id ?? null)
+            : (getDefaultVariant(product)?.id ?? null)
 
         if (initial) {
             qty = String(initial.quantity)
@@ -92,6 +105,9 @@
             priceValue = hasPricesNow ? (product.prices[0]?.sale_price ?? 0) : 0
         }
     })
+
+    const variants = $derived(getProductVariants(product))
+    const selectedVariant = $derived(findVariant(product, selectedVariantId))
 
     const cost = $derived(product?.cost ?? 0)
     const prices = $derived(product?.prices ?? [])
@@ -194,9 +210,12 @@
             manualPrice: amountValue,
             isAutoCalcMode
         })
+        const variant = variants.length > 0 ? selectedVariant : null
         onConfirm({
             item_id: product.id,
-            name: product.name,
+            // VARIANTES: el nombre lleva la variante para carrito y tickets.
+            name: composeVariantLineName(product.name, variant?.name),
+            ...(variant ? { variant_id: variant.id } : {}),
             cost: product.cost,
             quantity: line.quantity,
             price: line.price,
@@ -288,6 +307,42 @@
                         <Plus size={18} color="hsl(215, 16%, 40%)" strokeWidth={2.5} />
                     </button>
                 </div>
+
+                <!-- Variantes (feature activa): compactas bajo la cantidad, así
+                     "cuántas" y "de cuál" se leen como una sola decisión. -->
+                {#if variants.length > 0}
+                    <div
+                        class="-mt-1.5 mb-4 flex flex-wrap gap-1.5"
+                        role="radiogroup"
+                        aria-label="Variante"
+                        data-testid="variant-selector"
+                    >
+                        {#each variants as v (v.id)}
+                            {@const isSelected = v.id === selectedVariantId}
+                            <button
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                data-out-of-stock={v.stock <= 0 || undefined}
+                                onclick={() => (selectedVariantId = v.id)}
+                                class="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-[13px] transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] {isSelected
+                                    ? 'border-primary bg-primary/10 font-semibold text-primary'
+                                    : 'border-border bg-card font-medium text-foreground/75'}"
+                            >
+                                <span class="truncate">{v.name}</span>
+                                <span
+                                    class="tabular-nums {v.stock <= 0
+                                        ? 'text-destructive'
+                                        : isSelected
+                                          ? 'text-primary/70'
+                                          : 'text-muted-foreground'}"
+                                >
+                                    {formatNumber(v.stock)}
+                                </span>
+                            </button>
+                        {/each}
+                    </div>
+                {/if}
 
                 <!-- Lista de Precios -->
                 <p class="mb-2 text-[13px] font-semibold text-foreground/70">Lista de Precios</p>

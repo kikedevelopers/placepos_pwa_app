@@ -9,9 +9,20 @@ import { toPackageStock, toMinimalStock, repackageStock } from '../utils/baseSto
 import { usePackagings } from './useCatalogs'
 import { useProductImage } from './useProductImage.svelte'
 import { useProductMutations } from './useProductMutations'
+import {
+    assignToVariant,
+    buildVariantsSubmission,
+    computeUnassignedStock,
+    repackageVariants,
+    sumTextVariants,
+    toTextFormVariants,
+    type TextFormVariant
+} from '../utils/productVariants'
+import { isProductVariantsOn, useProductVariantsSetting } from '$lib/hooks/useProductVariantsEnabled'
 
 const MAX_PRICES = 4
 const round2 = (n: number): number => Math.round(n * 100) / 100
+const roundTo4 = (n: number): number => Math.round(n * 10000) / 10000
 
 const toDefaults = (product: Product | null): ProductFormData => ({
     name: product?.name ?? '',
@@ -62,6 +73,62 @@ export function useProductForm(product: Product | null, onSuccess: () => void) {
     const image = useProductImage({ imagePath: product?.image, currentUrl: product?.image_url })
 
     const form = $state<ProductFormData>(toDefaults(product))
+
+    // ── VARIANTES (espejo de placepos) ──────────────────────────────────────
+    // Solo existen con la feature activa. `product.variants` solo llega en ese
+    // caso; el flag se relee en vivo para mostrar/ocultar la sección.
+    const variantsQuery = fromStore(useProductVariantsSetting())
+    const variantsEnabled = $derived(isProductVariantsOn(variantsQuery.current.data))
+    const initialVariants = toTextFormVariants(product?.variants, product?.packaging?.value)
+    const variants = $state<TextFormVariant[]>(initialVariants)
+    // Unidades "sin asignar" (total − Σ variantes) al abrir, en paquetes.
+    let unassignedStock = $state(
+        initialVariants.length > 0
+            ? computeUnassignedStock(
+                  toPackageStock(product?.stock ?? 0, product?.packaging?.value),
+                  initialVariants.map((v) => ({ stock: Number(v.stock) }))
+              )
+            : 0
+    )
+    const hasVariants = $derived(variantsEnabled && variants.length > 0)
+
+    // Con variantes el stock total es SIEMPRE la suma (campo de solo lectura).
+    $effect(() => {
+        if (!hasVariants) return
+        const total = String(sumTextVariants(variants))
+        if (form.stock !== total) form.stock = total
+    })
+
+    // La PRIMERA variante nace con todo el stock actual (no se pierde nada).
+    const addVariant = () => {
+        variants.push({ name: '', stock: variants.length === 0 ? form.stock || '0' : '0' })
+    }
+    // Quitar una variante (habiendo otras) elimina sus unidades; al quitar la
+    // ÚLTIMA, sus unidades + lo sin asignar quedan como stock simple.
+    const removeVariant = (index: number) => {
+        variants.splice(index, 1)
+        if (variants.length === 0) {
+            if (unassignedStock !== 0) {
+                const current = parseDecimal(form.stock || '0')
+                form.stock = String(Math.max(0, roundTo4(current + unassignedStock)))
+            }
+            unassignedStock = 0
+        }
+    }
+    const assignUnassigned = (index: number): boolean => {
+        const next = assignToVariant(
+            variants.map((v) => ({ ...v, stock: parseDecimal(v.stock || '0') })),
+            index,
+            unassignedStock
+        )
+        if (!next) return false
+        variants[index].stock = String(next[index].stock)
+        unassignedStock = 0
+        return true
+    }
+    const discardUnassigned = () => {
+        unassignedStock = 0
+    }
     let attempted = $state(false)
     let submitError = $state('')
     const isEdit = !!product
@@ -85,6 +152,12 @@ export function useProductForm(product: Product | null, onSuccess: () => void) {
         const newValue = packagingValue(id)
         if (isEdit) {
             form.stock = String(repackageStock(parseDecimal(form.stock), oldValue, newValue))
+            // Las variantes también se re-empacan (mismas unidades físicas).
+            repackageVariants(
+                variants.map((v) => ({ ...v, stock: parseDecimal(v.stock || '0') })),
+                oldValue,
+                newValue
+            ).forEach((v, i) => (variants[i].stock = String(v.stock)))
         }
         prevPackagingValue = newValue
         form.packaging_id = id
@@ -109,6 +182,17 @@ export function useProductForm(product: Product | null, onSuccess: () => void) {
         if (!validation.success) return
         const data = validation.data
 
+        const variantsResult = buildVariantsSubmission({
+            enabled: variantsEnabled,
+            variants: $state.snapshot(variants),
+            packagingValue: packagingValue(data.packaging_id),
+            unassignedStock
+        })
+        if (!variantsResult.ok) {
+            submitError = variantsResult.error
+            return
+        }
+
         const cost = data.cost
         const prices: ProductPricePayload[] = data.prices.map((p) => {
             const profit = round2(p.sale_price - cost)
@@ -128,9 +212,14 @@ export function useProductForm(product: Product | null, onSuccess: () => void) {
             is_purchasable: data.is_purchasable,
             // El stock se digita en paquetes; se persiste en unidad mínima
             // (minimal = paquetes × packaging_value), coherente con ventas/compras.
-            stock: toMinimalStock(parseDecimal(data.stock), packagingValue(data.packaging_id)),
+            stock: toMinimalStock(
+                variantsResult.stockPackages ?? parseDecimal(data.stock),
+                packagingValue(data.packaging_id)
+            ),
             cost,
-            prices
+            prices,
+            // `variants` SOLO viaja con la feature activa.
+            ...(variantsResult.variants ? { variants: variantsResult.variants } : {})
         }
 
         // En creación el id lo devuelve el backend; en edición ya lo teníamos.
@@ -177,6 +266,21 @@ export function useProductForm(product: Product | null, onSuccess: () => void) {
         },
         submit,
         isEdit,
+        // Variantes
+        variants,
+        addVariant,
+        removeVariant,
+        assignUnassigned,
+        discardUnassigned,
+        get variantsEnabled() {
+            return variantsEnabled
+        },
+        get hasVariants() {
+            return hasVariants
+        },
+        get unassignedStock() {
+            return unassignedStock
+        },
         // `isPending` de la mutación baja a `false` en cuanto el producto se
         // guarda — ANTES de que termine `image.syncImage` dentro de
         // `handleSaved` (async). Sin `|| image.isUploading` el botón se

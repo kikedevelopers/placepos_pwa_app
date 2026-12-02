@@ -57,6 +57,16 @@
                 removePrice={ctrl.removePrice}
                 canAddPrice={ctrl.canAddPrice}
                 canRemovePrice={ctrl.canRemovePrice}
+                variantsCtl={{
+                    enabled: ctrl.variantsEnabled,
+                    hasVariants: ctrl.hasVariants,
+                    variants: ctrl.variants,
+                    unassignedStock: ctrl.unassignedStock,
+                    addVariant: ctrl.addVariant,
+                    removeVariant: ctrl.removeVariant,
+                    assignUnassigned: ctrl.assignUnassigned,
+                    discardUnassigned: ctrl.discardUnassigned
+                }}
             />
 
             {#if ctrl.submitError}
