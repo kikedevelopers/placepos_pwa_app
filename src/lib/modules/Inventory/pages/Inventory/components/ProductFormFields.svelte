@@ -14,6 +14,8 @@
     import PriceRow from './PriceRow.svelte'
     import PriceInputModeToggle, { type PriceInputMode } from './PriceInputModeToggle.svelte'
     import SwitchRow from './SwitchRow.svelte'
+    import ProductVariantsField from './ProductVariantsField.svelte'
+    import type { TextFormVariant } from '../utils/productVariants'
 
     interface Props {
         form: ProductFormData
@@ -26,6 +28,17 @@
         removePrice: (index: number) => void
         canAddPrice: boolean
         canRemovePrice: boolean
+        /** VARIANTES (opcional: sin él la sección no existe, como siempre). */
+        variantsCtl?: {
+            enabled: boolean
+            hasVariants: boolean
+            variants: TextFormVariant[]
+            unassignedStock: number
+            addVariant: () => void
+            removeVariant: (index: number) => void
+            assignUnassigned: (index: number) => boolean
+            discardUnassigned: () => void
+        }
     }
     let {
         form,
@@ -36,7 +49,8 @@
         addPrice,
         removePrice,
         canAddPrice,
-        canRemovePrice
+        canRemovePrice,
+        variantsCtl
     }: Props = $props()
 
     // Cómo se definen TODOS los precios. Estado de UI: no se persiste ni viaja al
@@ -118,13 +132,25 @@
 
     <div class="flex gap-3">
         <div class="flex-1">
-            <FormField
-                bind:value={form.stock}
-                label="Stock disponible"
-                placeholder="0"
-                error={errors['stock']}
-                inputmode="decimal"
-            />
+            {#if variantsCtl?.hasVariants}
+                <!-- Con variantes el total es la suma: no se edita a mano. -->
+                <p class="mb-1.5 ml-0.5 text-[13px] font-semibold text-foreground/70">Stock disponible</p>
+                <div
+                    class="flex h-12 items-center rounded-xl border border-border bg-secondary/40 px-3 text-base tabular-nums text-foreground"
+                    aria-label="Stock disponible (suma de las variantes)"
+                >
+                    {formatNumber(parseDecimal(form.stock || '0'))}
+                </div>
+                <p class="ml-0.5 mt-1 text-[11px] text-muted-foreground">Suma de las variantes</p>
+            {:else}
+                <FormField
+                    bind:value={form.stock}
+                    label="Stock disponible"
+                    placeholder="0"
+                    error={errors['stock']}
+                    inputmode="decimal"
+                />
+            {/if}
             {#if !errors['stock'] && stockMinimalEquiv !== null}
                 <p class="ml-0.5 mt-1 text-[11px] text-muted-foreground">
                     ≈ {formatNumber(stockMinimalEquiv)} en unidad mínima
@@ -141,6 +167,17 @@
             />
         </div>
     </div>
+
+    {#if variantsCtl?.enabled}
+        <ProductVariantsField
+            variants={variantsCtl.variants}
+            unassignedStock={variantsCtl.unassignedStock}
+            addVariant={variantsCtl.addVariant}
+            removeVariant={variantsCtl.removeVariant}
+            assignUnassigned={variantsCtl.assignUnassigned}
+            discardUnassigned={variantsCtl.discardUnassigned}
+        />
+    {/if}
 
     <div class="flex flex-col gap-3">
         <div class="flex items-center justify-between">

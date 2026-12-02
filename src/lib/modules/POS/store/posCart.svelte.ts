@@ -15,6 +15,12 @@ export type CartItem = {
     profit: number
     margin: number
     note: string | null
+    /**
+     * VARIANTE de la línea (colores, tallas...). La identidad de una línea es
+     * (producto, variante, nota): dos colores del mismo producto son dos líneas.
+     * `name` ya lleva la variante ("BUSO - Verde").
+     */
+    variant_id?: number | null
 }
 
 /**
@@ -75,8 +81,12 @@ class PosCartStore {
      * con notas distintas — p. ej. "con hielo"/"sin hielo" — quedan separadas.
      */
     addToCart(item: NewCartItem): void {
+        // VARIANTES: sin variante `(null) === (null)` → idéntico a siempre.
         const productLines = this.cart.filter(
-            (c) => c.item_id === item.item_id && (c.note ?? '') === (item.note ?? '')
+            (c) =>
+                c.item_id === item.item_id &&
+                (c.note ?? '') === (item.note ?? '') &&
+                (c.variant_id ?? null) === (item.variant_id ?? null)
         )
         const existing =
             productLines.find((c) => c.price === item.price) ??

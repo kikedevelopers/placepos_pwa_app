@@ -64,3 +64,27 @@ export const updateIncludeOrdersInReports = async (
     )
     return response.data.payload
 }
+
+/**
+ * Variantes de producto (colores, tallas...). `enabled=false` (default) deja
+ * las variantes SUSPENDIDAS: ni formulario, ni POS, ni inventario las usan.
+ */
+export type ProductVariantsConfig = {
+    enabled: boolean
+}
+
+export const getProductVariantsSetting = async (): Promise<ProductVariantsConfig> => {
+    const response = await api.get<ApiPayload<ProductVariantsConfig>>('/app-settings/product-variants')
+    return response.data.payload
+}
+
+/** PUT restringido a administradores (canAccessSettings) en pos_api. */
+export const updateProductVariantsSetting = async (
+    payload: ProductVariantsConfig
+): Promise<ProductVariantsConfig> => {
+    const response = await api.put<ApiPayload<ProductVariantsConfig>>(
+        '/app-settings/product-variants',
+        payload
+    )
+    return response.data.payload
+}
