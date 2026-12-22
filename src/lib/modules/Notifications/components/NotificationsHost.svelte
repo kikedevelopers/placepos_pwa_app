@@ -19,6 +19,7 @@
         otherBranchSystemNotification
     } from '$lib/modules/AgentOrders/utils/agentEvents'
     import NotificationsSheet from './NotificationsSheet.svelte'
+    import PushPrompt from './PushPrompt.svelte'
 
     /**
      * Todo lo global de los avisos, montado una vez en el shell de la app:
@@ -93,3 +94,4 @@
 </script>
 
 <NotificationsSheet />
+<PushPrompt />
