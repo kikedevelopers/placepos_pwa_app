@@ -23,7 +23,6 @@
     /**
      * Todo lo global de los avisos, montado una vez en el shell de la app:
      *   - El panel de la campana, que se abre también con `?notifications=open`.
-     *   - El toque de una notificación push (el service worker manda la ruta).
      *   - El aviso dentro de la app cuando llega o cambia un pedido del agente.
      *   - Mantener al día la suscripción push (sesión y negocio actuales).
      */
@@ -48,20 +47,6 @@
         const url = new URL(page.url)
         url.searchParams.delete('notifications')
         void goto(url, { replaceState: true, noScroll: true, keepFocus: true })
-    })
-
-    // Toque de una notificación push con la app ya abierta.
-    $effect(() => {
-        if (!('serviceWorker' in navigator)) return
-        const onMessage = (event: MessageEvent) => {
-            const data = event.data as { type?: unknown; url?: unknown } | null
-            if (data?.type !== 'placepos:navigate' || typeof data.url !== 'string') return
-            const target = new URL(data.url, location.origin)
-            if (target.origin !== location.origin) return
-            navigate(`${target.pathname}${target.search}`)
-        }
-        navigator.serviceWorker.addEventListener('message', onMessage)
-        return () => navigator.serviceWorker.removeEventListener('message', onMessage)
     })
 
     // Suscripción push al día: al iniciar sesión y al cambiar de negocio.

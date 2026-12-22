@@ -59,6 +59,12 @@ export const REALTIME_HANDLERS: RealtimeHandler[] = [
         debounceMs: 0
     },
     {
+        // Chats del equipo: mensaje, lectura o alguien que entra o sale.
+        event: 'team-chat:changed',
+        keys: [['team-chat']],
+        debounceMs: 100
+    },
+    {
         // Cualquier alerta nueva (pedido del agente, gasto fijo vencido…): la
         // campana se actualiza sola.
         event: 'alert:created',

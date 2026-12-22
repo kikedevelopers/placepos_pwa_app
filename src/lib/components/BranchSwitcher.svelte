@@ -46,7 +46,7 @@
     >
         <Building2 size={12} color={iconColor} strokeWidth={2} />
         <span
-            class="max-w-[150px] truncate text-[12px] {tone === 'onBrand'
+            class="max-w-[170px] truncate text-[12px] {tone === 'onBrand'
                 ? 'font-medium text-white/85'
                 : 'text-muted-foreground'}">{primary.name}</span
         >

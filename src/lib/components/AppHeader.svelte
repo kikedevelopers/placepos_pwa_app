@@ -5,6 +5,7 @@
     import SettingsSheet from '$lib/components/SettingsSheet.svelte'
     import BranchSwitcher from '$lib/components/BranchSwitcher.svelte'
     import HeaderBell from '$lib/modules/Notifications/components/HeaderBell.svelte'
+    import HeaderChatButton from '$lib/modules/TeamChat/components/HeaderChatButton.svelte'
     import { HEADER_BACKGROUND_STYLE } from '$lib/theme/statusBar'
     import { greetingFor, initialsOf, roleLabel } from './appHeader'
 
@@ -45,18 +46,31 @@
         style="background:radial-gradient(90% 80% at 100% 70%, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0) 60%)"
     ></div>
 
-    <div class="relative flex items-center gap-3.5 px-5 pt-3 pb-9">
+    <!-- Una sola fila: avatar, quién y dónde (saludo, nombre, negocio) y las
+         tres acciones juntas en una cápsula, que ocupa mucho menos que tres
+         círculos sueltos. Un nombre largo pasa a dos líneas; no se corta. -->
+    <div class="relative flex items-center gap-3 px-4 pt-3 pb-9">
         <div
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold tracking-wide text-white ring-1 ring-white/30"
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold tracking-wide text-white ring-1 ring-white/30"
             style="background:rgba(255,255,255,0.18);box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 6px 14px rgba(9,30,90,0.18)"
         >
             {initialsOf(name)}
         </div>
 
         <div class="min-w-0 flex-1">
-            <p class="text-[12.5px] text-white/75">{greetingFor(new Date().getHours())},</p>
-            <p class="truncate text-[19px] font-semibold leading-tight tracking-[-0.02em]">{name}</p>
-            <div class="mt-1 flex min-w-0 items-center gap-2">
+            <div class="flex items-center gap-1.5">
+                <p class="truncate text-[12px] text-white/75">{greetingFor(new Date().getHours())},</p>
+                <span
+                    class="shrink-0 rounded-full px-1.5 py-[1px] text-[10px] font-semibold tracking-wide text-white"
+                    style="background:rgba(255,255,255,0.18)"
+                >
+                    {roleLabel(type)}
+                </span>
+            </div>
+            <p class="line-clamp-2 break-words text-[18px] font-semibold leading-tight tracking-[-0.02em]">
+                {name}
+            </p>
+            <div class="mt-0.5 flex min-w-0 items-center">
                 {#if (type === 'owner' || type === 'superadmin') && branchesEnabled}
                     <BranchSwitcher tone="onBrand" />
                 {:else if company}
@@ -65,30 +79,25 @@
                         <span class="truncate text-[12px] font-medium text-white/85">{company}</span>
                     </span>
                 {/if}
-                <span
-                    class="shrink-0 rounded-full px-2 py-[3px] text-[10.5px] font-semibold tracking-wide text-white"
-                    style="background:rgba(255,255,255,0.18)"
-                >
-                    {roleLabel(type)}
-                </span>
             </div>
         </div>
 
-        <div class="flex shrink-0 items-center gap-2">
-        <HeaderBell />
-
-        <button
-            type="button"
-            aria-label="Ajustes"
-            onclick={() => (menuOpen = true)}
-            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-1 ring-white/25 transition-[transform,background-color] duration-100 ease-out active:scale-[0.94] active:bg-white/25"
+        <div
+            class="flex shrink-0 items-center rounded-full p-0.5 ring-1 ring-white/25"
             style="background:rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.25)"
         >
-            <Settings size={19} color="white" strokeWidth={2} />
-        </button>
+            <HeaderChatButton />
+            <HeaderBell />
+            <button
+                type="button"
+                aria-label="Ajustes"
+                onclick={() => (menuOpen = true)}
+                class="flex h-10 w-9 shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-100 ease-out active:scale-[0.94] active:bg-white/25"
+            >
+                <Settings size={19} color="white" strokeWidth={2} />
+            </button>
         </div>
     </div>
-
 </header>
 
 <!--
