@@ -87,6 +87,11 @@ export type CashierSummary = {
     // Valor DEVENGADO de los créditos generados por el cajero (venta a crédito =
     // venta). Discriminado; suma a totalSales.
     creditSales: number
+    // Pedidos del cajero (flag "incluir pedidos en informes"). Opcionales por si
+    // el backend aún no los envía.
+    ordersCount?: number
+    ordersTotal?: number
+    ordersProfit?: number
     // Ganancia y margen POR MÉTODO (para el desglose). La suma cashProfit +
     // transferProfit + creditProfit = profit.
     cashProfit: number
@@ -119,6 +124,8 @@ export type TodayByCashier = {
         cashSales: number
         transferSales: number
         creditSales: number
+        ordersCount?: number
+        ordersTotal?: number
         creditPaymentsCash: number
         creditPaymentsTransfer: number
         creditPaymentsTotal: number
