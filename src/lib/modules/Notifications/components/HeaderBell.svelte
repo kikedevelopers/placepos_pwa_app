@@ -25,14 +25,13 @@
     type="button"
     aria-label={count > 0 ? `Notificaciones, ${count} sin leer` : 'Notificaciones'}
     onclick={() => notificationsCenter.open()}
-    class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-1 ring-white/25 transition-[transform,background-color] duration-100 ease-out active:scale-[0.94] active:bg-white/25"
-    style="background:rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.25)"
+    class="relative flex h-10 w-9 shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-100 ease-out active:scale-[0.94] active:bg-white/25"
 >
     <Bell size={19} color="white" strokeWidth={2} />
     {#if count > 0}
         {#key pulse}
             <span
-                class="badge absolute -right-0.5 -top-0.5 flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-destructive px-[5px] text-[10.5px] font-bold tabular-nums text-white ring-2 ring-[hsl(var(--primary))]"
+                class="badge absolute right-0 top-0 flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-destructive px-[5px] text-[10.5px] font-bold tabular-nums text-white ring-2 ring-[hsl(var(--primary))]"
             >
                 {label}
             </span>

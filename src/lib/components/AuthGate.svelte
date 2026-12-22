@@ -6,7 +6,7 @@
     import { getAuthToken } from '$lib/api/storage'
     import { auth } from '$lib/stores/auth.svelte'
     import { theme } from '$lib/stores/theme.svelte'
-    import SplashScreen from '$lib/components/SplashScreen.svelte'
+    import SplashHold from '$lib/components/SplashHold.svelte'
 
     let { children }: { children: Snippet } = $props()
 
@@ -50,5 +50,5 @@
 {#if resolved}
     {@render children()}
 {:else}
-    <SplashScreen />
+    <SplashHold />
 {/if}

@@ -77,7 +77,8 @@ export const isStaleKey = (current: ArrayBuffer | null, publicKey: string): bool
 export const PUSH_COPY: Record<PushAvailability, { title: string; message: string }> = {
     unsupported: {
         title: 'Este navegador no muestra avisos',
-        message: 'Abre PlacePOS en Chrome, Edge o Safari actualizado para recibir los pedidos al instante.'
+        message:
+            'Abre PlacePOS en Chrome, Edge o Safari actualizado para recibir mensajes y pedidos al instante.'
     },
     'needs-install': {
         title: 'Instala la app para recibir avisos',
@@ -94,11 +95,12 @@ export const PUSH_COPY: Record<PushAvailability, { title: string; message: strin
             'Los bloqueaste en este dispositivo. Actívalos en los ajustes de notificaciones del navegador o del teléfono para PlacePOS.'
     },
     default: {
-        title: 'Recibe los pedidos al instante',
-        message: 'Te avisamos en este dispositivo cuando llegue o cambie un pedido, aunque la app esté cerrada.'
+        title: 'Activa las notificaciones',
+        message:
+            'Te avisamos en este dispositivo de mensajes del equipo y pedidos, aunque la app esté cerrada.'
     },
     granted: {
         title: 'Avisos activos en este dispositivo',
-        message: 'Te llegan los pedidos del agente aunque la app esté cerrada.'
+        message: 'Te llegan los mensajes del equipo y los pedidos aunque la app esté cerrada.'
     }
 }

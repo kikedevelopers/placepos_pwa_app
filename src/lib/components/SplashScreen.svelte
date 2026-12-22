@@ -1,140 +1,225 @@
 <!--
- Pantalla de pre-carga (splash) que cubre TODA la ventana en que aún no se sabe
- si mostrar el login o el dashboard: hidratación del token + decisión de
- redirección. Evita el parpadeo del dashboard antes de caer al login.
-
- Reutiliza el lenguaje visual del Login (orbes `primary` difuminados + el badge
- con gradiente azul y el ícono Store) para que la transición al login sea
- perfectamente continua. Tokens del tema → se ve bien en claro y oscuro.
+ Pantalla de arranque: la MISMA de placepos (AppInitializer) y de la landing.
+ Se monta una sola vez, en la raíz (ver stores/splash), para que la animación
+ no se repita mientras se hidrata la sesión y se resuelve el perfil.
 -->
 <script lang="ts">
-    import { Store } from '@lucide/svelte'
+    import mark from '$lib/assets/splash/splash-mark.png'
+    import wordmarkLight from '$lib/assets/splash/splash-wordmark-light.png'
+    import wordmarkDark from '$lib/assets/splash/splash-wordmark-dark.png'
 </script>
 
-<div class="splash fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-background">
-    <!-- Backdrop premium: base + orbes primary difuminados (tema-aware) -->
-    <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div
-            class="absolute inset-0"
-            style="background:linear-gradient(135deg, hsl(var(--primary) / 0.06) 0%, transparent 50%, hsl(var(--primary) / 0.05) 100%)"
-        ></div>
-        <div
-            class="absolute rounded-full"
-            style="width:420px;height:420px;top:-110px;left:-90px;background:hsl(var(--primary) / 0.10);filter:blur(52px)"
-        ></div>
-        <div
-            class="absolute rounded-full"
-            style="width:300px;height:300px;bottom:-60px;right:-80px;background:hsl(var(--primary) / 0.08);filter:blur(52px)"
-        ></div>
-    </div>
-
-    <!-- Marca -->
-    <div class="brand relative flex flex-col items-center">
-        <div class="relative mb-6">
-            <!-- Halo que respira detrás del badge -->
-            <div
-                class="halo absolute -inset-4 rounded-full"
-                style="background:hsl(var(--primary) / 0.18)"
-                aria-hidden="true"
-            ></div>
-            <div
-                class="relative flex h-[80px] w-[80px] items-center justify-center overflow-hidden rounded-[24px]"
-                style="background:linear-gradient(135deg,hsl(213,94%,60%),hsl(217,91%,50%),hsl(221,83%,44%));box-shadow:0 12px 26px hsla(217,91%,50%,0.42)"
-            >
-                <div
-                    class="pointer-events-none absolute inset-x-0 top-0 h-[40px]"
-                    style="background:linear-gradient(to bottom, hsla(0,0%,100%,0.30), hsla(0,0%,100%,0))"
-                ></div>
-                <Store size={36} color="white" strokeWidth={2} />
-            </div>
+<div class="app-splash" role="status" aria-label="Iniciando PlacePos">
+    <div class="app-splash-glow app-splash-glow-a"></div>
+    <div class="app-splash-glow app-splash-glow-b"></div>
+    <div class="app-splash-stage">
+        <div class="app-splash-lockup">
+            <span class="app-splash-mark">
+                <img src={mark} alt="" />
+                <span class="app-splash-shine"></span>
+            </span>
+            <span class="app-splash-word">
+                <img class="app-splash-word-light" src={wordmarkLight} alt="PlacePos" />
+                <img class="app-splash-word-dark" src={wordmarkDark} alt="" />
+            </span>
         </div>
-
-        <h1 class="text-[26px] font-bold tracking-[-0.6px] text-foreground">PlacePOS</h1>
-        <p class="mt-1.5 text-sm text-muted-foreground">Preparando tu espacio de trabajo</p>
-
-        <!-- Indicador de carga indeterminado: barra deslizante sutil -->
-        <div
-            class="track relative mt-7 h-[3px] w-[140px] overflow-hidden rounded-full"
-            style="background:hsl(var(--primary) / 0.14)"
-            role="status"
-            aria-label="Cargando"
-        >
-            <div
-                class="bar absolute inset-y-0 left-0 w-2/5 rounded-full"
-                style="background:linear-gradient(90deg, transparent, hsl(var(--primary)), transparent)"
-            ></div>
-        </div>
+        <p class="app-splash-line">Vende. Cobra. Todo cuadra.</p>
+        <span class="app-splash-bar"><span></span></span>
     </div>
 </div>
 
 <style>
-    .splash {
-        animation: splash-in 0.35s ease-out both;
+    .app-splash {
+        --ink: #0c0f30;
+        --muted: #4a5078;
+        --brand: #5435e8;
+        --brand-2: #3a63e6;
+        --paper: #f4f5fa;
+        --ease: cubic-bezier(0.23, 1, 0.32, 1);
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        overflow: hidden;
+        background: var(--paper);
+        user-select: none;
+        display: grid;
+        place-items: center;
+        pointer-events: auto;
+        font-family: inherit;
+    }
+    :global(:root.dark) .app-splash {
+        --ink: #f4f5fb;
+        --muted: #a9afcc;
+        --brand: #8c74ff;
+        --brand-2: #6f8cff;
+        --paper: #070816;
     }
 
-    .brand {
-        animation: brand-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    /* Luz de marca que respira detrás del logo. */
+    .app-splash-glow {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 560px;
+        height: 560px;
+        border-radius: 50%;
+        filter: blur(70px);
+        opacity: 0;
+        animation: splash-glow-in 1.2s var(--ease) 0.1s forwards;
+    }
+    .app-splash-glow-a {
+        background: radial-gradient(circle, color-mix(in oklab, var(--brand) 45%, transparent), transparent 70%);
+        translate: -62% -55%;
+    }
+    .app-splash-glow-b {
+        background: radial-gradient(circle, color-mix(in oklab, var(--brand-2) 35%, transparent), transparent 70%);
+        translate: -38% -45%;
+        animation-delay: 0.25s;
     }
 
-    .halo {
-        animation: halo-breathe 2.4s ease-in-out infinite;
+    .app-splash-stage {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0 16px;
     }
 
-    .bar {
-        animation: bar-slide 1.25s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    .app-splash-lockup {
+        display: flex;
+        align-items: center;
+        gap: clamp(14px, 2.4vw, 22px);
+    }
+    .app-splash-mark {
+        position: relative;
+        display: inline-flex;
+        width: clamp(64px, 11vw, 88px);
+        height: clamp(64px, 11vw, 88px);
+        border-radius: 24%;
+        overflow: hidden;
+        box-shadow: 0 22px 48px -20px color-mix(in oklab, var(--brand) 70%, transparent);
+        opacity: 0;
+        animation: splash-stamp 0.7s var(--ease) 0.15s forwards;
+    }
+    .app-splash-mark img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    /* Destello que cruza el logo una vez, ya estampado. */
+    .app-splash-shine {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%);
+        translate: -120% 0;
+        animation: splash-shine 0.9s var(--ease) 0.75s forwards;
     }
 
-    @keyframes splash-in {
+    .app-splash-word {
+        display: inline-flex;
+        height: clamp(52px, 9.6vw, 84px);
+        clip-path: inset(-20% 100% -20% -10%);
+        animation: splash-reveal 0.7s var(--ease) 0.45s forwards;
+    }
+    .app-splash-word img {
+        height: 100%;
+        width: auto;
+    }
+    .app-splash-word-dark,
+    :global(:root.dark) .app-splash-word-light {
+        display: none;
+    }
+    :global(:root.dark) .app-splash-word-dark {
+        display: block;
+    }
+
+    .app-splash-line {
+        margin: 18px 0 0;
+        font-family: inherit;
+        font-size: clamp(0.95rem, 2.4vw, 1.1rem);
+        font-weight: 500;
+        color: var(--muted);
+        opacity: 0;
+        filter: blur(6px);
+        animation: splash-fade 0.6s var(--ease) 0.9s forwards;
+    }
+
+    .app-splash-bar {
+        position: relative;
+        display: block;
+        width: 120px;
+        height: 2px;
+        margin-top: 26px;
+        border-radius: 2px;
+        overflow: hidden;
+        background: color-mix(in oklab, var(--ink) 10%, transparent);
+        opacity: 0;
+        animation: splash-fade 0.4s var(--ease) 1s forwards;
+    }
+    .app-splash-bar span {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, var(--brand), var(--brand-2));
+        transform-origin: left;
+        transform: scaleX(0);
+        animation: splash-progress 1.4s cubic-bezier(0.65, 0, 0.35, 1) 1s forwards;
+    }
+
+    @keyframes splash-stamp {
         from {
             opacity: 0;
+            transform: scale(1.35);
+            filter: blur(10px);
         }
         to {
             opacity: 1;
-        }
-    }
-
-    @keyframes brand-rise {
-        from {
-            opacity: 0;
-            transform: translateY(10px) scale(0.98);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-        }
-    }
-
-    @keyframes halo-breathe {
-        0%,
-        100% {
             transform: scale(1);
-            opacity: 0.7;
+            filter: blur(0);
         }
-        50% {
-            transform: scale(1.12);
+    }
+    @keyframes splash-shine {
+        to {
+            translate: 120% 0;
+        }
+    }
+    @keyframes splash-reveal {
+        to {
+            clip-path: inset(-20% -15% -20% -10%);
+        }
+    }
+    @keyframes splash-fade {
+        to {
+            opacity: 1;
+            filter: blur(0);
+        }
+    }
+    @keyframes splash-glow-in {
+        to {
             opacity: 1;
         }
     }
-
-    @keyframes bar-slide {
-        0% {
-            left: -40%;
-        }
-        100% {
-            left: 100%;
+    @keyframes splash-progress {
+        to {
+            transform: scaleX(1);
         }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .splash,
-        .brand,
-        .halo,
-        .bar {
+        .app-splash-mark,
+        .app-splash-word,
+        .app-splash-line,
+        .app-splash-bar,
+        .app-splash-glow,
+        .app-splash-shine,
+        .app-splash-bar span {
             animation: none;
+            opacity: 1;
+            filter: none;
+            transform: none;
+            clip-path: none;
         }
-        /* Sin movimiento, la barra queda como indicador estático centrado. */
-        .bar {
-            left: 30%;
+        .app-splash-shine {
+            display: none;
         }
     }
 </style>

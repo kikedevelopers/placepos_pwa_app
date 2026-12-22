@@ -6,6 +6,7 @@
     import { Money, Row, percent, plural } from '$lib/components/premium'
     import { formatCurrency } from '$lib/utils/numbers'
     import { initials } from '../utils/creditRow'
+    import { cashierOrdersLine } from '../utils/cashierOrdersLine'
 
     /**
      * Un cajero en el ranking del día. Cerrado muestra lo esencial (ventas y
@@ -18,6 +19,7 @@
     }
     let { cashier, rank }: Props = $props()
     let open = $state(false)
+    const orders = $derived(cashierOrdersLine(cashier))
 
     const gain = (profit: number, margin: number) => `Gan. ${formatCurrency(profit)} · ${percent(margin)}`
 </script>
@@ -50,6 +52,9 @@
         <div class="group-rows mx-4 mb-3 overflow-hidden rounded-[16px] bg-foreground/[0.03]" transition:slide={{ duration: 240, easing: cubicOut }}>
             <Row label="Efectivo" detail={gain(cashier.cashProfit, cashier.cashMargin)} valueText={formatCurrency(cashier.cashSales)} />
             <Row label="Consignación" detail={gain(cashier.transferProfit, cashier.transferMargin)} valueText={formatCurrency(cashier.transferSales)} />
+            {#if orders}
+                <Row label={orders.label} detail={gain(orders.profit, orders.margin)} valueText={formatCurrency(orders.total)} />
+            {/if}
             {#if cashier.creditSales > 0}
                 <Row
                     label={cashier.newCredits.count > 0 ? `Crédito (${cashier.newCredits.count})` : 'Crédito'}

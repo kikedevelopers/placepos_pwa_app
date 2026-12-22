@@ -33,6 +33,12 @@ export default defineConfig({
                     alias: {
                         '$app/environment': fileURLToPath(
                             new URL('./src/test-stubs/app-environment.ts', import.meta.url)
+                        ),
+                        '$app/state': fileURLToPath(
+                            new URL('./src/test-stubs/app-state.svelte.ts', import.meta.url)
+                        ),
+                        '$app/navigation': fileURLToPath(
+                            new URL('./src/test-stubs/app-state.svelte.ts', import.meta.url)
                         )
                     }
                 },

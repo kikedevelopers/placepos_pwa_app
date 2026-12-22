@@ -256,3 +256,104 @@
         }
     }
 }
+
+/*
+ * Chats del equipo: lienzo, burbujas y cola (mismos tonos que PlacePOS de
+ * escritorio). Los mensajes propios van en el azul de la marca.
+ */
+@layer components {
+    .tc-canvas {
+        --tc-canvas: var(--card);
+        --tc-received: 240 7% 92%;
+        background-color: hsl(var(--tc-canvas));
+    }
+
+    .dark .tc-canvas {
+        --tc-canvas: var(--background);
+        --tc-received: 220 18% 18%;
+    }
+
+    aside .tc-row {
+        --tc-canvas: var(--background);
+        --tc-received: 240 7% 90%;
+    }
+
+    .dark aside .tc-row {
+        --tc-received: 220 18% 18%;
+    }
+
+    .tc-mine {
+        background-color: hsl(var(--primary));
+        color: hsl(var(--primary-foreground));
+    }
+
+    .tc-theirs {
+        background-color: hsl(var(--tc-received));
+        color: hsl(var(--foreground));
+    }
+
+    .tc-tail {
+        position: relative;
+    }
+
+    .tc-tail::before,
+    .tc-tail::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        height: 18px;
+    }
+
+    .tc-tail::before {
+        width: 18px;
+    }
+
+    .tc-tail::after {
+        width: 26px;
+        background-color: hsl(var(--tc-canvas));
+    }
+
+    .tc-tail.tc-mine::before {
+        right: -6px;
+        background-color: hsl(var(--primary));
+        border-bottom-left-radius: 16px 14px;
+    }
+
+    .tc-tail.tc-mine::after {
+        right: -26px;
+        border-bottom-left-radius: 10px;
+    }
+
+    .tc-tail.tc-theirs::before {
+        left: -6px;
+        background-color: hsl(var(--tc-received));
+        border-bottom-right-radius: 16px 14px;
+    }
+
+    .tc-tail.tc-theirs::after {
+        left: -26px;
+        border-bottom-right-radius: 10px;
+    }
+
+    .tc-row[data-highlighted] .tc-press {
+        border-radius: 18px;
+        box-shadow: 0 0 0 3px hsl(var(--primary) / 0.45);
+    }
+}
+
+/* En táctil: mantener presionado abre las opciones, sin selección del sistema. */
+@media (pointer: coarse) {
+    .tc-press {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    .tc-more {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}

@@ -11,7 +11,8 @@
     import { PurchaseViewerHost } from '$lib/components/PurchaseViewer'
     import ChargeHost from '$lib/components/ChargeHost.svelte'
     import NotificationsHost from '$lib/modules/Notifications/components/NotificationsHost.svelte'
-    import SplashScreen from '$lib/components/SplashScreen.svelte'
+    import SplashHold from '$lib/components/SplashHold.svelte'
+    import FeaturePresentationHost from '$lib/modules/FeaturePresentations/components/FeaturePresentationHost.svelte'
     import { usePermissions } from '$lib/hooks/usePermissions.svelte'
     import { useProfile } from '$lib/hooks/useProfile'
     import { resolveLanding, shouldGateAppShell } from '$lib/permissions/landing'
@@ -54,7 +55,7 @@
 </script>
 
 {#if gated}
-    <SplashScreen />
+    <SplashHold />
 {:else}
     <!--
         App-shell `fixed inset-0` = exactamente el área visible (sin unidades vh:
@@ -90,6 +91,8 @@
         <!-- Multi-sucursal: auto-switch al principal y modal bloqueante de
              reconciliación cuando el admin cambia el gating. -->
         <BranchGuardGate />
+        <!-- Funciones nuevas en video: solo al dueño, una sola vez. -->
+        <FeaturePresentationHost />
         <!-- Bloqueo total por suscripción vencida (cloud, ante 402). -->
         <SubscriptionExpiredModal />
     </div>
