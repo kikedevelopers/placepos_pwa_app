@@ -18,7 +18,6 @@
         hasUnsavedChanges,
         MAX_PAYMENT_INSTRUCTIONS_LENGTH,
         MAX_PICKUP_ADDRESS_LENGTH,
-        MAX_STYLE_LENGTH,
         OFF_TOPIC_LIMIT_OPTIONS,
         PAYMENT_METHOD_OPTIONS,
         STOCK_POLICY_OPTIONS,
@@ -190,7 +189,7 @@
                         bind:value={form[stage.field]}
                         multiline
                         rows={2}
-                        maxlength={MAX_STYLE_LENGTH}
+                        autogrow
                         placeholder={stage.placeholder}
                         hint={stage.hint}
                         error={errors[stage.field]}
