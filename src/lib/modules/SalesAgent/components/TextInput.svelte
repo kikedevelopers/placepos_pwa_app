@@ -16,6 +16,8 @@
         maxlength?: number
         multiline?: boolean
         rows?: number
+        /** El textarea crece con el texto (hasta un tope, luego hace scroll). */
+        autogrow?: boolean
         type?: 'text' | 'password'
         inputmode?: 'text' | 'numeric' | 'tel'
         autocomplete?: AutoFill
@@ -31,6 +33,7 @@
         maxlength,
         multiline = false,
         rows = 3,
+        autogrow = false,
         type = 'text',
         inputmode = 'text',
         autocomplete = 'off',
@@ -61,6 +64,7 @@
             class={cn(
                 FIELD,
                 'resize-none py-3 leading-snug',
+                autogrow && 'max-h-80 min-h-[68px] [field-sizing:content]',
                 error ? 'shadow-[0_0_0_1.5px_hsl(var(--destructive)/0.6)]' : 'focus:shadow-[0_0_0_1.5px_hsl(var(--primary)/0.55)]'
             )}
         ></textarea>

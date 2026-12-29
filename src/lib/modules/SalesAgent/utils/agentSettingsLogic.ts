@@ -186,7 +186,6 @@ export const togglePaymentMethod = (
     return normalizePaymentMethods([...current, method])
 }
 
-export const MAX_STYLE_LENGTH = 500
 export const MAX_PAYMENT_INSTRUCTIONS_LENGTH = 300
 
 export type StyleField = 'greeting_style' | 'selling_style' | 'closing_style'
@@ -270,14 +269,12 @@ export const STYLE_STAGES: readonly StyleStage[] = [
 ] as const
 
 /**
- * Suma una idea al texto del dueño: la agrega al final (si no estaba ya) sin
- * pasarse del máximo. Si no cabe, devuelve el texto tal cual.
+ * Suma una idea al texto del dueño: la agrega al final, si no estaba ya.
  */
-export const appendExample = (current: string, example: string, max = MAX_STYLE_LENGTH): string => {
+export const appendExample = (current: string, example: string): string => {
     const base = current.trim()
     if (base.includes(example)) return current
-    const next = base ? `${base} ${example}` : example
-    return next.length > max ? current : next
+    return base ? `${base} ${example}` : example
 }
 
 /** Estado editable de los ajustes del agente (iguales en todos los canales). */
@@ -342,12 +339,21 @@ export const toAgentSettingsForm = (settings: SalesBotSettings): AgentSettingsFo
 /** Texto libre a una sola línea (igual que lo guarda el servidor). */
 const collapse = (value: string): string => value.replace(/\s+/g, ' ').trim()
 
+/** La forma de vender conserva líneas y párrafos (igual que el servidor). */
+const tidyLines = (value: string): string =>
+    value
+        .replace(/\r\n?/g, '\n')
+        .replace(/(\S)[^\S\n]+/g, '$1 ')
+        .replace(/[^\S\n]+$/gm, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
+
 /**
  * Valida los ajustes del agente y arma el payload. Reglas:
  *   - El nombre es obligatorio (así se presenta en todos los canales) y
  *     no puede superar `MAX_BOT_NAME_LENGTH`.
  *   - La personalidad debe ser uno de los presets.
- *   - Cada etapa del estilo admite hasta `MAX_STYLE_LENGTH` caracteres.
+ *   - Las etapas del estilo no tienen límite de longitud.
  *   - Al menos una forma de pago; indicaciones hasta `MAX_PAYMENT_INSTRUCTIONS_LENGTH`.
  *   - Al menos una forma de entrega; dirección de recogida hasta `MAX_PICKUP_ADDRESS_LENGTH`.
  *   - La política de stock inválida cae al default.
@@ -370,11 +376,7 @@ export const validateAgentSettings = (
 
     const styles = {} as Record<StyleField, string>
     for (const stage of STYLE_STAGES) {
-        const text = collapse(form[stage.field])
-        if (text.length > MAX_STYLE_LENGTH) {
-            errors[stage.field] = `Máximo ${MAX_STYLE_LENGTH} caracteres.`
-        }
-        styles[stage.field] = text
+        styles[stage.field] = tidyLines(form[stage.field])
     }
 
     const paymentMethods = normalizePaymentMethods(form.payment_methods)
@@ -429,9 +431,9 @@ export const hasUnsavedChanges = (
         s.bot_name.trim(),
         s.personality,
         s.stock_policy,
-        collapse(s.greeting_style),
-        collapse(s.selling_style),
-        collapse(s.closing_style),
+        tidyLines(s.greeting_style),
+        tidyLines(s.selling_style),
+        tidyLines(s.closing_style),
         normalizePaymentMethods(s.payment_methods).join(','),
         collapse(s.payment_instructions),
         normalizeDeliveryModes(s.delivery_modes).join(','),

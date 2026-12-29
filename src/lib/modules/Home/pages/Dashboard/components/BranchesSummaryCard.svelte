@@ -5,9 +5,13 @@
     import type { BranchSummaryRow } from '$lib/api/requests/dashboard'
     import DashCard from './ui/DashCard.svelte'
     import { TONE_TEXT, type MetricTone } from './ui/tones'
-    import CardState from './ui/CardState.svelte'
+    import CardStatus from './ui/CardStatus.svelte'
+    import DayFilter from './ui/DayFilter.svelte'
+    import type { DaySelection } from '../utils/dayFilter'
 
-    const query = useBranchesSummary()
+    let selected = $state<DaySelection>(null)
+    const query = useBranchesSummary(() => selected)
+    const title = $derived(selected === null ? 'Sucursales hoy' : 'Sucursales')
     const data = $derived($query.data)
 
     type Row = Pick<BranchSummaryRow, 'name' | 'sales' | 'profit' | 'margin' | 'expenses' | 'total'> & {
@@ -69,24 +73,38 @@
     </div>
 {/snippet}
 
-{#if $query.isLoading}
-    <CardState title="Sucursales hoy" status="loading" rows={4} />
-{:else if $query.isError || !data}
-    <CardState
-        title="Sucursales hoy"
-        status="error"
-        message={getErrorMessage($query.error) ?? 'No se pudo cargar el resumen por sucursal.'}
-        onRetry={() => $query.refetch()}
-    />
-{:else}
-    <DashCard title="Sucursales hoy" description="Venta menos gastos de cada negocio">
-        <div class="-mt-1 divide-y divide-border/60">
-            {#each data.rows as row (row.companyId)}
-                {@render branch(toRow(row), false)}
-            {/each}
+{#snippet toolbar()}
+    <DayFilter {selected} onChange={(next) => (selected = next)} context="sucursales" />
+{/snippet}
+
+<DashCard {title} description="Venta menos gastos de cada negocio" {toolbar}>
+    {#if $query.isLoading}
+        <CardStatus {title} status="loading" rows={4} />
+    {:else if $query.isError || !data}
+        <CardStatus
+            {title}
+            status="error"
+            message={getErrorMessage($query.error) ?? 'No se pudo cargar el resumen por sucursal.'}
+            onRetry={() => $query.refetch()}
+        />
+    {:else if $query.isPlaceholderData && $query.fetchStatus === 'paused'}
+        <!-- Sin red no llega el día pedido: no se muestran cifras de otro. -->
+        <p class="text-[13px] text-muted-foreground" role="alert">
+            Sin conexión. Las cifras de esta fecha aparecerán al recuperarla.
+        </p>
+    {:else}
+        <div
+            class="transition-opacity duration-150 {$query.isPlaceholderData ? 'opacity-40' : ''}"
+            aria-busy={$query.isPlaceholderData}
+        >
+            <div class="-mt-1 divide-y divide-border/60">
+                {#each data.rows as row (row.companyId)}
+                    {@render branch(toRow(row), false)}
+                {/each}
+            </div>
+            <div class="mt-2">
+                {@render branch({ ...data.totals, name: 'Total', tag: null }, true)}
+            </div>
         </div>
-        <div class="mt-2">
-            {@render branch({ ...data.totals, name: 'Total', tag: null }, true)}
-        </div>
-    </DashCard>
-{/if}
+    {/if}
+</DashCard>

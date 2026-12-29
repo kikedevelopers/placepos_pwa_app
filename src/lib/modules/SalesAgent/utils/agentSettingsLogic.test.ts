@@ -10,7 +10,6 @@ import {
     toggleDeliveryMode,
     DEFAULT_STOCK_POLICY,
     MAX_PAYMENT_INSTRUCTIONS_LENGTH,
-    MAX_STYLE_LENGTH,
     PAYMENT_METHOD_OPTIONS,
     STOCK_POLICY_OPTIONS,
     STYLE_STAGES,
@@ -130,7 +129,7 @@ describe('estilo propio', () => {
             expect(stage.examples.length).toBeGreaterThan(0)
             for (const example of stage.examples) {
                 expect(example.label.length).toBeLessThan(30)
-                expect(example.text.length).toBeLessThanOrEqual(MAX_STYLE_LENGTH)
+                expect(example.text.trim()).toBe(example.text)
             }
         }
     })
@@ -147,9 +146,9 @@ describe('estilo propio', () => {
         expect(appendExample('Saluda breve.', 'Saluda breve.')).toBe('Saluda breve.')
     })
 
-    it('appendExample no se pasa del máximo', () => {
-        const full = 'a'.repeat(95)
-        expect(appendExample(full, 'Saluda breve.', 100)).toBe(full)
+    it('appendExample suma la idea aunque el texto ya sea muy largo', () => {
+        const long = 'a'.repeat(5000)
+        expect(appendExample(long, 'Saluda breve.')).toBe(`${long} Saluda breve.`)
     })
 })
 
@@ -216,7 +215,7 @@ describe('validateAgentSettings', () => {
                 bot_name: 'Diana',
                 personality: 'amable_profesional',
                 stock_policy: 'offer_always',
-                greeting_style: 'Hola, vecino',
+                greeting_style: 'Hola,\n\n vecino',
                 selling_style: '',
                 closing_style: '',
                 payment_methods: ['cash', 'credit_card'],
@@ -283,18 +282,36 @@ describe('validateAgentSettings', () => {
         }
     })
 
-    it('acepta una etapa de exactamente 500 caracteres', () => {
-        expect(validateAgentSettings(form({ closing_style: 'a'.repeat(500) })).ok).toBe(true)
-    })
-
     it.each(['greeting_style', 'selling_style', 'closing_style'] as const)(
-        'rechaza %s de más de 500 caracteres',
+        'acepta %s sin límite de longitud y lo envía completo',
         (field) => {
-            const result = validateAgentSettings(form({ [field]: 'a'.repeat(501) }))
-            expect(result.ok).toBe(false)
-            if (!result.ok) expect(result.errors[field]).toBeTruthy()
+            const text = 'a'.repeat(20000)
+            const result = validateAgentSettings(form({ [field]: text }))
+            expect(result.ok).toBe(true)
+            if (result.ok) expect(result.payload[field]).toBe(text)
         }
     )
+
+    it.each(['greeting_style', 'selling_style', 'closing_style'] as const)(
+        'conserva las líneas y párrafos de %s',
+        (field) => {
+            const text = 'Responde así:\r\n📍  Cra. 4A   \n\n\n\n  - Lun a Sáb\t8 a 4  '
+            const result = validateAgentSettings(form({ [field]: text }))
+            expect(result.ok).toBe(true)
+            if (result.ok) {
+                expect(result.payload[field]).toBe('Responde así:\n📍 Cra. 4A\n\n  - Lun a Sáb 8 a 4')
+            }
+        }
+    )
+
+    it('cambiar solo los saltos de línea cuenta como cambio sin guardar', () => {
+        expect(
+            hasUnsavedChanges(
+                form({ selling_style: 'Hola\nvecino' }),
+                form({ selling_style: 'Hola vecino' })
+            )
+        ).toBe(true)
+    })
 
     it('rechaza quedarse sin formas de pago', () => {
         const result = validateAgentSettings(form({ payment_methods: [] }))
